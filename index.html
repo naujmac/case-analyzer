@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisador de Casos</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar glass">
+            <div class="brand">
+                <i data-lucide="bar-chart-2"></i>
+                <h2>Analyzer</h2>
+            </div>
+            <nav>
+                <a href="#" class="active" onclick="switchTab('dashboard')"><i data-lucide="layout-dashboard"></i> Dashboard</a>
+                <a href="#" onclick="switchTab('upload')"><i data-lucide="upload-cloud"></i> Importar Dados</a>
+                <a href="#" onclick="switchTab('table')"><i data-lucide="table"></i> Tabela de Casos</a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header glass">
+                <div class="header-title">
+                    <h1 id="page-title">Dashboard</h1>
+                    <p>Análise de Casos de Suporte</p>
+                </div>
+                <div class="header-actions" style="display: flex; gap: 1rem;">
+                    <button class="btn btn-outline" style="color: var(--accent-red); border-color: var(--accent-red);" onclick="clearData()">
+                        <i data-lucide="trash-2"></i> Limpar Dados
+                    </button>
+                    <button class="btn btn-outline" onclick="switchTab('upload')">
+                        <i data-lucide="plus"></i> Novos Dados
+                    </button>
+                </div>
+            </header>
+
+            <!-- Views -->
+            <div id="view-dashboard" class="view active">
+                <div class="filters glass" style="flex-wrap: wrap;">
+                    <div class="filter-group">
+                        <label>Marca</label>
+                        <select id="filter-brand">
+                            <option value="all">Todas as Marcas</option>
+                            <option value="Fiat">Fiat</option>
+                            <option value="Jeep">Jeep</option>
+                            <option value="Peugeot">Peugeot</option>
+                            <option value="Citroen">Citroen</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Loja</label>
+                        <select id="filter-store">
+                            <option value="all">Todas as Lojas</option>
+                            <option value="Americana">Americana</option>
+                            <option value="Sumare">Sumaré</option>
+                            <option value="Valinhos">Valinhos</option>
+                            <option value="Outra">Não Identificada</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Status</label>
+                        <select id="filter-status">
+                            <option value="all">Todos</option>
+                            <option value="Aberto">Abertos</option>
+                            <option value="Fechado">Fechados</option>
+                            <option value="Cancelado">Cancelados</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Data Início</label>
+                        <input type="date" id="filter-date-start">
+                    </div>
+                    <div class="filter-group">
+                        <label>Data Fim</label>
+                        <input type="date" id="filter-date-end">
+                    </div>
+                    <button class="btn btn-primary" onclick="applyFilters()">Filtrar</button>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric-card glass">
+                        <div class="metric-icon blue"><i data-lucide="file-text"></i></div>
+                        <div class="metric-info">
+                            <h3>Total de Casos</h3>
+                            <p id="metric-total">0</p>
+                        </div>
+                    </div>
+                    <div class="metric-card glass">
+                        <div class="metric-icon purple"><i data-lucide="clock"></i></div>
+                        <div class="metric-info">
+                            <h3>Média de Fechamento</h3>
+                            <p id="metric-avg-time">0 dias</p>
+                        </div>
+                    </div>
+                    <div class="metric-card glass">
+                        <div class="metric-icon green"><i data-lucide="check-circle"></i></div>
+                        <div class="metric-info">
+                            <h3>Casos Fechados</h3>
+                            <p id="metric-closed">0</p>
+                        </div>
+                    </div>
+                    <div class="metric-card glass">
+                        <div class="metric-icon orange"><i data-lucide="alert-circle"></i></div>
+                        <div class="metric-info">
+                            <h3>Casos Abertos</h3>
+                            <p id="metric-open">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-container glass">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                            <h3 style="margin: 0;">Casos por Marca e Loja</h3>
+                            <button class="btn btn-outline" style="padding: 0.25rem; border-color: transparent;" onclick="downloadChart('categoryChart', 'casos_por_marca')" title="Baixar Gráfico">
+                                <i data-lucide="download" style="width: 16px; height: 16px;"></i>
+                            </button>
+                        </div>
+                        <div style="position: relative; height: 300px;">
+                            <canvas id="categoryChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-container glass">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                            <h3 style="margin: 0;">Status dos Casos</h3>
+                            <button class="btn btn-outline" style="padding: 0.25rem; border-color: transparent;" onclick="downloadChart('statusChart', 'status_dos_casos')" title="Baixar Gráfico">
+                                <i data-lucide="download" style="width: 16px; height: 16px;"></i>
+                            </button>
+                        </div>
+                        <div style="position: relative; height: 300px;">
+                            <canvas id="statusChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-upload" class="view">
+                <div class="upload-options glass" style="margin-bottom: 2rem;">
+                    <h2>Configurações de Importação</h2>
+                    <p>Você pode forçar todos os casos a pertencerem a uma loja específica ou deixar o sistema tentar adivinhar.</p>
+                    <div class="filter-group" style="margin-top: 1rem; width: 100%; max-width: 300px;">
+                        <label>Loja dos dados importados:</label>
+                        <select id="upload-store-select" style="width: 100%;">
+                            <option value="auto">Auto-detectar (Pelo texto)</option>
+                            <option value="Americana">Americana</option>
+                            <option value="Sumare">Sumaré</option>
+                            <option value="Valinhos">Valinhos</option>
+                            <option value="Outra">Outra</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="upload-container glass">
+                    <h2>Importar Arquivos Excel/CSV</h2>
+                    <p>Arraste e solte arquivos aqui, ou clique para selecionar.</p>
+                    <input type="file" id="file-input" accept=".csv, .xlsx, .xls" class="file-input">
+                    <label for="file-input" class="upload-dropzone">
+                        <i data-lucide="upload"></i>
+                        <span>Escolher Arquivo</span>
+                    </label>
+                </div>
+
+                <div class="upload-text-container glass mt-4">
+                    <h2>Colar Texto Bruto</h2>
+                    <p>Cole o texto dos casos diretamente (formato com quebras de linha).</p>
+                    <textarea id="raw-text-input" rows="10" placeholder="Cole os dados aqui..."></textarea>
+                    <button class="btn btn-primary mt-2" onclick="parseRawText()">Processar Texto</button>
+                </div>
+            </div>
+
+            <div id="view-table" class="view">
+                <div class="table-container glass">
+                    <div style="padding: 1rem; border-bottom: 1px solid var(--border-glass); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                        <h2 style="font-size: 1.25rem; font-weight: 600;">Casos Detalhados</h2>
+                        <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+                            <div class="filter-group" style="flex-direction: row; align-items: center; gap: 0.5rem; margin-bottom: 0;">
+                                <label style="margin:0;">De:</label>
+                                <input type="date" id="table-date-start" onchange="onTableFilter()" style="padding: 0.5rem;">
+                                <label style="margin:0;">Até:</label>
+                                <input type="date" id="table-date-end" onchange="onTableFilter()" style="padding: 0.5rem;">
+                            </div>
+                            <div style="position: relative;">
+                                <i data-lucide="search" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--text-secondary);"></i>
+                                <input type="text" id="table-search" placeholder="Pesquisar..." oninput="onTableFilter(event)" style="width: 200px; padding-left: 2.2rem; padding-right: 1rem; padding-top: 0.5rem; padding-bottom: 0.5rem;">
+                            </div>
+                            <button class="btn btn-outline" style="color: var(--accent-green); border-color: var(--accent-green);" onclick="exportTableToExcel()">
+                                <i data-lucide="file-spreadsheet" style="width: 16px; height: 16px;"></i> Exportar Excel
+                            </button>
+                        </div>
+                    </div>
+                    <table id="cases-table">
+                        <thead>
+                            <tr>
+                                <th onclick="sortTable('brand')" style="cursor: pointer; vertical-align: top;">
+                                    Marca <i data-lucide="arrow-up-down" style="width:12px; height:12px;"></i><br>
+                                    <div class="multi-select" id="ms-brand" onclick="event.stopPropagation()">
+                                        <div class="ms-header" onclick="toggleMS('ms-brand')">Todas ▼</div>
+                                        <div class="ms-options">
+                                            <label><input type="checkbox" value="Fiat" onchange="onTableFilter()"> Fiat</label>
+                                            <label><input type="checkbox" value="Jeep" onchange="onTableFilter()"> Jeep</label>
+                                            <label><input type="checkbox" value="Peugeot" onchange="onTableFilter()"> Peugeot</label>
+                                            <label><input type="checkbox" value="Citroen" onchange="onTableFilter()"> Citroen</label>
+                                        </div>
+                                    </div>
+                                </th>
+                                <th onclick="sortTable('store')" style="cursor: pointer; vertical-align: top;">
+                                    Loja <i data-lucide="arrow-up-down" style="width:12px; height:12px;"></i><br>
+                                    <div class="multi-select" id="ms-store" onclick="event.stopPropagation()">
+                                        <div class="ms-header" onclick="toggleMS('ms-store')">Todas ▼</div>
+                                        <div class="ms-options">
+                                            <label><input type="checkbox" value="Americana" onchange="onTableFilter()"> Americana</label>
+                                            <label><input type="checkbox" value="Sumare" onchange="onTableFilter()"> Sumaré</label>
+                                            <label><input type="checkbox" value="Valinhos" onchange="onTableFilter()"> Valinhos</label>
+                                            <label><input type="checkbox" value="Outra" onchange="onTableFilter()"> Outra</label>
+                                        </div>
+                                    </div>
+                                </th>
+                                <th onclick="sortTable('id')" style="cursor: pointer; vertical-align: top;">ID <i data-lucide="arrow-up-down" style="width:12px; height:12px;"></i></th>
+                                <th onclick="sortTable('status')" style="cursor: pointer; vertical-align: top;">
+                                    Status <i data-lucide="arrow-up-down" style="width:12px; height:12px;"></i><br>
+                                    <div class="multi-select" id="ms-status" onclick="event.stopPropagation()">
+                                        <div class="ms-header" onclick="toggleMS('ms-status')">Todos ▼</div>
+                                        <div class="ms-options">
+                                            <label><input type="checkbox" value="Aberto" onchange="onTableFilter()"> Aberto</label>
+                                            <label><input type="checkbox" value="Fechado" onchange="onTableFilter()"> Fechado</label>
+                                            <label><input type="checkbox" value="Cancelado" onchange="onTableFilter()"> Cancelado</label>
+                                        </div>
+                                    </div>
+                                </th>
+                                <th onclick="sortTable('openDate')" style="cursor: pointer; vertical-align: top;">Abertura <i data-lucide="arrow-up-down" style="width:12px; height:12px;"></i></th>
+                                <th onclick="sortTable('closeDate')" style="cursor: pointer; vertical-align: top;">Fechamento <i data-lucide="arrow-up-down" style="width:12px; height:12px;"></i></th>
+                                <th onclick="sortTable('category')" style="cursor: pointer; vertical-align: top;">
+                                    Categoria <i data-lucide="arrow-up-down" style="width:12px; height:12px;"></i><br>
+                                    <div class="multi-select" id="ms-category" onclick="event.stopPropagation()">
+                                        <div class="ms-header" onclick="toggleMS('ms-category')">Todas ▼</div>
+                                        <div class="ms-options">
+                                        </div>
+                                    </div>
+                                </th>
+                                <th onclick="sortTable('client')" style="cursor: pointer; vertical-align: top;">
+                                    Cliente <i data-lucide="arrow-up-down" style="width:12px; height:12px;"></i><br>
+                                    <div class="multi-select" id="ms-client" onclick="event.stopPropagation()">
+                                        <div class="ms-header" onclick="toggleMS('ms-client')">Todos ▼</div>
+                                        <div class="ms-options">
+                                        </div>
+                                    </div>
+                                </th>
+                                <th style="vertical-align: top;">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Linhas inseridas via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
